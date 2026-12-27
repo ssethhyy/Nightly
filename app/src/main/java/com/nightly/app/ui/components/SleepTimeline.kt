@@ -93,14 +93,17 @@ internal fun List<StageSegment>.joined(): List<StageSegment> = fold(mutableListO
     done
 }
 
-/** How the night went: as a timeline, or as a ring with the total for each stage. */
+/**
+ * How the night went: as a timeline, or as a ring with the total for each stage.
+ * @param openSources where to turn the timeline on, for your own nights
+ */
 @Composable
-fun SleepStages(sleep: SleepNight, modifier: Modifier = Modifier) {
+fun SleepStages(sleep: SleepNight, modifier: Modifier = Modifier, openSources: (() -> Unit)? = null) {
     val view = LocalView.current
-    var wantsRing by rememberSaveable { mutableStateOf(false) }
     val hasTimeline = sleep.stages.isNotEmpty()
-    // Without Health Connect there are only totals, and the ring is all there is to show.
-    val ring = sleep.hasStageTotals && (wantsRing || !hasTimeline)
+    // Garmin only gives totals. Until Health Connect adds the timeline, the ring has more to show.
+    var wantsRing by rememberSaveable(hasTimeline) { mutableStateOf(!hasTimeline) }
+    val ring = sleep.hasStageTotals && wantsRing
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainer) {
             Box(Modifier.padding(16.dp)) {
@@ -110,8 +113,14 @@ fun SleepStages(sleep: SleepNight, modifier: Modifier = Modifier) {
                         (fadeIn() + scaleIn(initialScale = 0.94f)) togetherWith fadeOut() using SizeTransform(clip = false)
                     },
                     label = "stages",
-                ) { if (it) StageRing(sleep) else SleepTimeline(sleep) }
-                if (hasTimeline && sleep.hasStageTotals) {
+                ) {
+                    when {
+                        it -> StageRing(sleep)
+                        hasTimeline -> SleepTimeline(sleep)
+                        else -> NoTimeline(openSources)
+                    }
+                }
+                if (sleep.hasStageTotals) {
                     FilledTonalIconButton(
                         onClick = {
                             HapticUtil.tap(view)
@@ -130,6 +139,25 @@ fun SleepStages(sleep: SleepNight, modifier: Modifier = Modifier) {
             }
         }
         if (sleep.hasStageTotals) StageBreakdown(sleep, showBar = !ring)
+    }
+}
+
+/** Says why there is no timeline, instead of leaving out the button for it. */
+@Composable
+private fun NoTimeline(openSources: (() -> Unit)?) {
+    Column(Modifier.fillMaxWidth().padding(end = 56.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("No timeline for this night", style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (openSources == null) {
+                "Garmin only shared the total for each stage."
+            } else {
+                "Garmin only shares the total for each stage. To get the timeline, turn on Health Connect in the " +
+                    "Garmin Connect app, then connect it to Nightly too."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (openSources != null) HapticButton("Set it up", openSources, Modifier.padding(top = 8.dp))
     }
 }
 

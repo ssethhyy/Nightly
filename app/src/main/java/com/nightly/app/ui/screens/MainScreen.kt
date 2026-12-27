@@ -360,7 +360,10 @@ private fun SleepPage(state: MainState, goalMinutes: Int, padding: PaddingValues
         problems(state, actions)
         if (sleep != null) {
             item { ScoreHero(sleep, Modifier.padding(vertical = 8.dp)) }
-            item { SleepReport(sleep, mine.history, PrivacySettings(schedule = true, vitals = true)) }
+            item {
+                val shares = PrivacySettings(schedule = true, vitals = true)
+                SleepReport(sleep, mine.history, shares, openSources = actions.openSources)
+            }
             item {
                 SectionTitle("What it means")
                 InsightCards(SleepInsights.summarize(sleep))

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -158,8 +159,29 @@ class SleepScreenshotTest : ScreenshotTest() {
         main("sleep-dark", 2)
         rule.onNodeWithContentDescription("Show as ring").performClick()
         rule.mainClock.advanceTimeBy(1500)
-        rule.onNodeWithContentDescription("Show as timeline").assertExists()
         rule.onRoot().captureRoboImage("build/screenshots/sleep-ring.png")
+        rule.onNodeWithContentDescription("Show as timeline").performClick()
+        rule.mainClock.advanceTimeBy(1500)
+        rule.onNodeWithContentDescription("Sleep stages over the night", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Show as ring").assertExists()
+    }
+
+    /** What Garmin gives without Health Connect. */
+    @Test @Config(qualifiers = "w360dp-h2000dp-xhdpi") fun sleepWithoutTimeline() {
+        var opened = 0
+        val state = state().let { it.copy(mine = it.mine!!.copy(sleep = it.mine!!.sleep!!.copy(stages = emptyList()))) }
+        shoot("sleep-totals-only", dark) {
+            MainContent(state, false, 480, MainActions({}, {}, {}, { opened++ }, {}, {}), initialPage = 2)
+        }
+        rule.onNodeWithContentDescription("Sleep stages as a ring", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Show as timeline").performClick()
+        rule.mainClock.advanceTimeBy(1500)
+        rule.onRoot().captureRoboImage("build/screenshots/sleep-no-timeline.png")
+        rule.onNodeWithText("Set it up").performClick()
+        assertEquals(1, opened)
+        rule.onNodeWithContentDescription("Show as ring").performClick()
+        rule.mainClock.advanceTimeBy(1500)
+        rule.onNodeWithContentDescription("Sleep stages as a ring", substring = true).assertExists()
     }
     @Test @Config(qualifiers = "w360dp-h2000dp-xhdpi") fun sleepFirstNight() = main(
         "sleep-first-night", 2, light,

@@ -100,7 +100,13 @@ private class Metric(@DrawableRes val icon: Int, val label: String, val value: S
  * What a friend has hidden is named in one line at the end instead of leaving gaps.
  */
 @Composable
-fun SleepReport(sleep: SleepNight, history: List<NightScore>, shares: PrivacySettings, modifier: Modifier = Modifier) {
+fun SleepReport(
+    sleep: SleepNight,
+    history: List<NightScore>,
+    shares: PrivacySettings,
+    modifier: Modifier = Modifier,
+    openSources: (() -> Unit)? = null,
+) {
     val metrics = buildList {
         sleep.asleepSeconds?.let { add(Metric(R.drawable.rounded_bedtime_24, "Time asleep", formatDuration(it))) }
         if (sleep.startedAt != null && sleep.endedAt != null) {
@@ -132,7 +138,7 @@ fun SleepReport(sleep: SleepNight, history: List<NightScore>, shares: PrivacySet
     Column(modifier.fillMaxWidth()) {
         if (sleep.stages.isNotEmpty() || sleep.hasStageTotals) {
             SectionTitle("Sleep stages")
-            SleepStages(sleep)
+            SleepStages(sleep, openSources = openSources)
         }
         if (shares.history) {
             SectionTitle("Past week")
