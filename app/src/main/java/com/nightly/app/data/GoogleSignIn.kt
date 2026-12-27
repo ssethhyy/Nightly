@@ -24,7 +24,7 @@ object GoogleSignIn {
     /** @param context has to be an activity, because Google's sheet is shown on top of it */
     suspend fun request(context: Context): GoogleSignInResult {
         if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()) {
-            return GoogleSignInResult.Failed("GOOGLE_WEB_CLIENT_ID is missing in local.properties. See SETUP.md.")
+            return GoogleSignInResult.Failed("GOOGLE_WEB_CLIENT_ID is missing in .env. See SETUP.md.")
         }
         // Google gets the hash and Supabase the original, which proves the token was made for this attempt.
         val nonce = ByteArray(32).also(SecureRandom()::nextBytes).toHex()

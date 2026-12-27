@@ -6,13 +6,13 @@ To use it for real you need to do four things, in this order:
 1. [Run the app](#1-run-the-app)
 2. [Create the backend in Supabase](#2-create-the-backend-in-supabase)
 3. [Turn on Google sign-in](#3-turn-on-google-sign-in)
-4. [Fill in local.properties](#4-fill-in-localproperties)
+4. [Add your keys](#4-add-your-keys)
 
 After that, each person [connects their watch](#5-connect-a-watch) on their own phone.
 
 ## 1. Run the app
 
-1. Open `D:\Apps\Nightly` in Android Studio and wait for the sync to finish.
+1. Open the project folder in Android Studio and wait for the sync to finish.
 2. Connect a phone with USB debugging on, or start an emulator (Android 11 or newer).
 3. Press Run.
 
@@ -36,7 +36,7 @@ Run it once only. Running it again gives errors because the tables already exist
 This links Claude Code to your Supabase project, so it can also make later changes for you.
 
 1. Find your project ID in the dashboard under **Project Settings > General**.
-2. In a terminal in `D:\Apps\Nightly`, run this with your own ID in it:
+2. In a terminal in the project folder, run this with your own ID in it:
 
    ```powershell
    claude mcp add --scope project --transport http supabase "https://mcp.supabase.com/mcp?project_ref=YOUR_PROJECT_ID"
@@ -79,7 +79,8 @@ npx supabase db push --remote
    `https://YOUR_PROJECT_ID.supabase.co/auth/v1/callback`. Keep the client ID and the secret.
 5. Create a second client of type **Android**:
    - Package name: `com.nightly.app`
-   - SHA-1: the fingerprint of the key that signs the app. This command shows it for builds made on this computer:
+   - SHA-1: the fingerprint of the key that signs the app. This command shows it for builds made on this computer.
+     Change the first path if Android Studio is installed somewhere else:
 
      ```powershell
      & "D:\androidStudio\jbr\bin\keytool.exe" -list -v -alias androiddebugkey -keystore "$env:USERPROFILE\.android\debug.keystore" -storepass android
@@ -93,9 +94,15 @@ You need both clients. The Android one is never typed in anywhere in the app, bu
 2. In **Client IDs**, enter the web client ID first, then a comma, then the Android client ID.
 3. Enter the web client's secret and save. Leave **Skip nonce checks** off.
 
-## 4. Fill in local.properties
+## 4. Add your keys
 
-Open `local.properties` in the project folder and fill in the three empty lines:
+The keys go in a file called `.env` in the project folder. If it is not there yet, copy the template:
+
+```powershell
+Copy-Item .env.template .env
+```
+
+Then open `.env` and fill in the three lines. Git ignores it, so your keys stay on your computer.
 
 | Name | Where to find it |
 | --- | --- |
@@ -187,6 +194,12 @@ Run the app's tests. They also draw every screen into `app/build/screenshots`:
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest
+```
+
+With your keys filled in, the walkthrough of the sample version is skipped. This runs the tests without your keys:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest "-PenvFile=.env.template"
 ```
 
 Test the database rules on a throwaway local database:

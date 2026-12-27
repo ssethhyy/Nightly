@@ -9,6 +9,8 @@ local.properties
 captures/
 node_modules/
 .env
+.env.*
+!.env.template
 supabase/.temp/
 supabase/.branches/
 

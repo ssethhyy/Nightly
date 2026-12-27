@@ -48,7 +48,7 @@ class ProjectAddressTest {
     }
 }
 
-/** Starts the real app with the settings in local.properties. Nobody is signed in, so it stops at sign-in. */
+/** Starts the real app with the settings in .env. Nobody is signed in, so it stops at sign-in. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w400dp-h900dp-xhdpi")
 class ConnectedLaunchTest {

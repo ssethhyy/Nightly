@@ -1,17 +1,20 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
 
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
-}
+// The keys come from .env, see .env.template. Another file can be used with -PenvFile=.env.template
+val envFile = providers.gradleProperty("envFile").orElse(".env")
+val env: Map<String, String> = providers.fileContents(rootProject.layout.projectDirectory.file(envFile)).asText
+    .getOrElse("")
+    .lines()
+    .map { it.trim() }
+    .filter { !it.startsWith("#") && "=" in it }
+    .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim().trim('"', '\'') }
 
-fun secret(name: String): String = "\"${localProperties.getProperty(name, "").trim()}\""
+fun secret(name: String): String =
+    "\"${env[name].orEmpty().replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
 android {
     namespace = "com.nightly.app"

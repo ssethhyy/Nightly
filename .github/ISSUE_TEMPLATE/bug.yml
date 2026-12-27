@@ -1,0 +1,52 @@
+name: Something is broken
+description: Report a bug
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out keys, email addresses, friend codes and real sleep data.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can someone else see it?
+      placeholder: |
+        1. Open the leaderboard
+        2. Tap a friend
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where does your sleep come from?
+      options:
+        - Garmin
+        - Health Connect
+        - Both
+        - Sample data
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 9, Android 16
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Nightly version
+      description: At the bottom of Settings in the app.
+  - type: textarea
+    id: log
+    attributes:
+      label: Error text from Logcat
+      description: Check it for private details first.
+      render: text
