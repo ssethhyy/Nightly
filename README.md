@@ -16,6 +16,7 @@ The people in these pictures are made up.
 ## What it does
 
 - **Leaderboard** for last night and for the past week. The best score gets a crown.
+- **Sleep stages** as a timeline of the night or as a ring, and a bar graph of your past week.
 - **Your sleep** with score, time asleep, stages, restlessness, a short summary and tips for tonight.
 - **Privacy** choices for each person. Friends always see your score, and you decide on the rest.
 - **Garmin first.** Garmin scores are used when there are any. Health Connect covers other watches and adds the timeline.

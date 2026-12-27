@@ -3,7 +3,6 @@ package com.nightly.app.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,23 +23,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nightly.app.R
 import com.nightly.app.data.NightScore
@@ -55,7 +48,6 @@ import com.nightly.app.domain.Tip
 import com.nightly.app.domain.TipKind
 import com.nightly.app.domain.formatDuration
 import com.nightly.app.ui.theme.HeroScoreStyle
-import java.time.format.TextStyle
 
 @Composable
 fun ScoreHero(sleep: SleepNight, modifier: Modifier = Modifier) {
@@ -138,13 +130,13 @@ fun SleepReport(sleep: SleepNight, history: List<NightScore>, shares: PrivacySet
     }
 
     Column(modifier.fillMaxWidth()) {
-        if (sleep.stages.isNotEmpty()) {
+        if (sleep.stages.isNotEmpty() || sleep.hasStageTotals) {
             SectionTitle("Sleep stages")
-            SleepTimeline(sleep)
+            SleepStages(sleep)
         }
-        if (sleep.hasStageTotals) {
-            if (sleep.stages.isEmpty()) SectionTitle("Sleep stages")
-            StageBreakdown(sleep, Modifier.padding(top = if (sleep.stages.isEmpty()) 0.dp else 8.dp))
+        if (shares.history) {
+            SectionTitle("Past week")
+            WeekChart(history, sleep.night)
         }
         if (metrics.isNotEmpty()) {
             SectionTitle("Details")
@@ -156,10 +148,6 @@ fun SleepReport(sleep: SleepNight, history: List<NightScore>, shares: PrivacySet
                     }
                 }
             }
-        }
-        if (history.size > 1) {
-            SectionTitle("Past week")
-            HistoryChart(history)
         }
         val hidden = buildList {
             if (!shares.duration) add("time asleep")
@@ -200,60 +188,6 @@ private fun MetricTile(metric: Metric, modifier: Modifier) {
         Icon(painterResource(metric.icon), null, Modifier.size(22.dp), tint = scheme.primary)
         Text(metric.value, style = MaterialTheme.typography.titleLargeEmphasized)
         Text(metric.label, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun HistoryChart(history: List<NightScore>) {
-    val view = LocalView.current
-    val scheme = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
-    val dayStyle = if (LocalDensity.current.fontScale > 1.4f) TextStyle.NARROW else TextStyle.SHORT
-    var selected by rememberSaveable(history.size) { mutableIntStateOf(history.lastIndex) }
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, scheme.surfaceContainer) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            history.forEachIndexed { index, night ->
-                val active = index == selected
-                val day = night.night.dayOfWeek.getDisplayName(dayStyle, locale)
-                val fullDay = night.night.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable(role = Role.Button) {
-                            HapticUtil.tick(view)
-                            selected = index
-                        }
-                        .clearAndSetSemantics { contentDescription = "$fullDay, score ${night.score}" },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        if (active) "${night.score}" else "",
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                        maxLines = 1,
-                    )
-                    Box(Modifier.height(96.dp), contentAlignment = Alignment.BottomCenter) {
-                        Box(
-                            Modifier
-                                .size(20.dp, (96 * night.score / 100).coerceAtLeast(8).dp)
-                                .background(if (active) scheme.primary else scheme.primary.copy(alpha = 0.35f), CircleShape),
-                        )
-                    }
-                    Text(
-                        day,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
     }
 }
 

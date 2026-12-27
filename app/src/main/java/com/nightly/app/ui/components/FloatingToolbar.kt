@@ -7,9 +7,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -28,24 +30,25 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 data class ToolbarItem(
@@ -58,15 +61,13 @@ data class ToolbarItem(
 data class ToolbarFab(@DrawableRes val icon: Int, val label: String, val busy: Boolean = false, val onClick: () -> Unit)
 
 /**
- * The floating navigation bar, with a button beside it that changes with the page. Every page has the same
- * amount of room, so the bar stays where it is when the page changes.
- *
- * @param position the page on screen, with a fraction while it is being swiped
+ * The floating navigation bar, with a button beside it that changes with the page. The selected page opens up to
+ * show its name. The room for that is the same for every page, so the bar and the button stay where they are.
  */
 @Composable
 fun NightlyFloatingToolbar(
     items: List<ToolbarItem>,
-    position: () -> Float,
+    selectedIndex: Int,
     onSelect: (Int) -> Unit,
     fab: ToolbarFab,
     modifier: Modifier = Modifier,
@@ -76,11 +77,21 @@ fun NightlyFloatingToolbar(
     val motion = MaterialTheme.motionScheme
     // Labels are dropped at large font sizes, where they would not fit.
     val showLabel = LocalDensity.current.fontScale <= 1.25f
-    val selectedIndex by remember(position) { derivedStateOf { position().roundToInt() } }
-    // What is left on narrow phones after the margins, the bar's own padding and the button.
-    val slot = ((LocalWindowInfo.current.containerDpSize.width - 120.dp) / items.size).coerceIn(48.dp, 92.dp)
-    // With a label, the pill sits behind the icon only, so a long label is never cut off by its round ends.
-    val pill = if (showLabel) DpSize(56.dp, 30.dp) else DpSize(slot, 48.dp)
+    val labelStyle = MaterialTheme.typography.labelLargeEmphasized
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelRoom = if (showLabel) {
+        val widest = remember(items.map { it.label }, labelStyle, density) {
+            with(density) { items.maxOf { measurer.measure(it.label, labelStyle, maxLines = 1).size.width }.toDp() }
+        }
+        // Narrow phones have this much left after the margins, the icons and the button.
+        (widest + LabelGap + 4.dp).coerceAtMost(LocalWindowInfo.current.containerDpSize.width - 264.dp)
+    } else {
+        0.dp
+    }
+    val openness = items.indices.map { index ->
+        animateFloatAsState(if (index == selectedIndex) 1f else 0f, motion.defaultSpatialSpec(), label = "open")
+    }
 
     HorizontalFloatingToolbar(
         expanded = true,
@@ -116,34 +127,37 @@ fun NightlyFloatingToolbar(
             toolbarContentColor = colors.onPrimaryContainer,
         ),
     ) {
-        Box {
-            // Follows the finger. It is the only thing in the bar that moves.
-            Box(
-                Modifier
-                    .offset { IntOffset((slot.toPx() * position() + (slot - pill.width).toPx() / 2).roundToInt(), 0) }
-                    .size(pill)
-                    .background(colors.primary, CircleShape),
-            )
-            Row(Modifier.selectableGroup()) {
+        Layout(
+            modifier = Modifier
+                .width(ItemSize * items.size + ItemGap * (items.size - 1) + labelRoom)
+                .height(ItemSize)
+                .selectableGroup(),
+            content = {
                 items.forEachIndexed { index, item ->
                     val selected = index == selectedIndex
+                    val container by animateColorAsState(
+                        if (selected) colors.primary else colors.primaryContainer,
+                        motion.defaultEffectsSpec(),
+                        label = "container",
+                    )
                     val content by animateColorAsState(
                         if (selected) colors.onPrimary else colors.onPrimaryContainer,
-                        motion.fastEffectsSpec(),
+                        motion.defaultEffectsSpec(),
                         label = "content",
                     )
-                    Column(
+                    Row(
                         modifier = Modifier
-                            .size(slot, 48.dp)
-                            .clip(MaterialTheme.shapes.medium)
+                            .clip(CircleShape)
+                            .background(container)
                             .selectable(selected, role = Role.Tab) {
                                 HapticUtil.tap(view)
                                 onSelect(index)
                             }
                             .semantics { contentDescription = listOfNotNull(item.label, item.badge).joinToString(", ") },
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
                     ) {
-                        Box(Modifier.height(pill.height), contentAlignment = Alignment.Center) {
+                        Box {
                             Icon(
                                 painterResource(if (selected) item.selectedIcon else item.icon),
                                 null,
@@ -153,8 +167,8 @@ fun NightlyFloatingToolbar(
                             if (item.badge != null) {
                                 Box(
                                     Modifier
-                                        .align(Alignment.Center)
-                                        .offset(11.dp, (-9).dp)
+                                        .align(Alignment.TopEnd)
+                                        .offset(3.dp, (-3).dp)
                                         .size(10.dp)
                                         .background(colors.error, CircleShape),
                                 )
@@ -163,16 +177,53 @@ fun NightlyFloatingToolbar(
                         if (showLabel) {
                             Text(
                                 item.label,
-                                Modifier.padding(top = 1.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
-                                color = colors.onPrimaryContainer,
+                                Modifier
+                                    .clearAndSetSemantics {}
+                                    .openTo { openness[index].value.coerceIn(0f, 1f) }
+                                    .padding(start = LabelGap),
+                                style = labelStyle,
+                                color = content,
                                 maxLines = 1,
                                 softWrap = false,
                             )
                         }
                     }
                 }
+            },
+        ) { measurables, constraints ->
+            val gap = ItemGap.roundToPx()
+            val closed = ItemSize.roundToPx()
+            val spare = constraints.maxWidth - closed * measurables.size - gap * (measurables.size - 1)
+            // The springs can overshoot. Sharing out a fixed amount keeps that from changing the size of the bar.
+            val shares = openness.map { it.value.coerceAtLeast(0f) }
+            val sum = shares.sum().coerceAtLeast(0.001f)
+            var used = 0f
+            val edges = shares.map { share ->
+                val start = used
+                used += spare * share / sum
+                start.roundToInt() to used.roundToInt()
+            }
+            val placeables = measurables.mapIndexed { index, measurable ->
+                measurable.measure(Constraints.fixed(closed + edges[index].second - edges[index].first, closed))
+            }
+            layout(constraints.maxWidth, closed) {
+                placeables.forEachIndexed { index, placeable ->
+                    placeable.placeRelative((closed + gap) * index + edges[index].first, 0)
+                }
             }
         }
+    }
+}
+
+private val ItemSize = 48.dp
+private val ItemGap = 4.dp
+private val LabelGap = 8.dp
+
+/** Takes up only part of its width and fades along with it. */
+private fun Modifier.openTo(fraction: () -> Float): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+    val open = fraction()
+    layout((placeable.width * open).roundToInt(), placeable.height) {
+        placeable.placeRelativeWithLayer(0, 0) { alpha = open }
     }
 }

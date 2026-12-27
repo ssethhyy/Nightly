@@ -68,6 +68,7 @@ import com.nightly.app.ui.components.StandingCard
 import com.nightly.app.ui.components.TipList
 import com.nightly.app.ui.components.ToolbarFab
 import com.nightly.app.ui.components.ToolbarItem
+import com.nightly.app.ui.components.WeekChart
 import com.nightly.app.ui.components.liquidRipple
 import com.nightly.app.ui.components.progressiveEdgeBlur
 import com.nightly.app.ui.components.starryNight
@@ -180,7 +181,7 @@ fun MainContent(
                         ),
                         ToolbarItem(R.drawable.rounded_bedtime_24, R.drawable.rounded_bedtime_fill1_24, "Sleep"),
                     ),
-                    position = { pager.currentPage + pager.currentPageOffsetFraction },
+                    selectedIndex = pager.targetPage,
                     onSelect = { scope.launch { pager.animateScrollToPage(it) } },
                     fab = when (pager.targetPage) {
                         HOME -> ToolbarFab(R.drawable.rounded_person_fill1_24, "Your profile", onClick = actions.openProfile)
@@ -371,6 +372,12 @@ private fun SleepPage(state: MainState, goalMinutes: Int, padding: PaddingValues
                     if (state.hasSource) "No sleep from last night yet" else "No sleep to show",
                     if (state.hasSource) "Sync your watch, then tap the sync button." else "Connect a source to get started.",
                 )
+            }
+            if (mine.history.isNotEmpty()) {
+                item {
+                    SectionTitle("Past week")
+                    WeekChart(mine.history, state.night)
+                }
             }
         } else if (state.error == null) {
             item {

@@ -103,20 +103,30 @@ class HomeScreenshotTest : ScreenshotTest() {
         rule.setContent { NightlyTheme(dark) { MainContent(state, false, 480, none) } }
         rule.mainClock.advanceTimeBy(1000)
         fun tab(name: String) = rule.onNode(hasContentDescription(name, substring = true) and isSelectable())
-        fun places() = listOf("Home", "Leaderboard", "Sleep").map { tab(it).getUnclippedBoundsInRoot() }
+        fun button() = rule.onNode(
+            hasContentDescription("Your profile") or hasContentDescription("Friends") or hasContentDescription("Sync sleep"),
+        )
+        // Both ends of the bar, and the button beside it. What is inside the bar is free to move.
+        fun places() = listOf(
+            tab("Home").getUnclippedBoundsInRoot().left,
+            tab("Sleep").getUnclippedBoundsInRoot().right,
+        )
         val before = places()
-        assertTrue(before.first().left >= 16.dp)
+        val buttonBefore = button().getUnclippedBoundsInRoot()
+        assertTrue(before.first() >= 16.dp)
+        assertTrue("The button is cut off at ${buttonBefore.right}", buttonBefore.right <= 344.dp)
         listOf("Leaderboard", "Sleep", "Home").forEach { name ->
             tab(name).performClick()
-            // Also looks halfway, where it used to jump around the most.
-            repeat(15) {
-                rule.mainClock.advanceTimeBy(100)
+            // Half a second in small steps, which is where it used to jump around.
+            repeat(12) {
+                rule.mainClock.advanceTimeBy(40)
                 assertEquals(before, places())
             }
+            rule.mainClock.advanceTimeBy(1000)
+            assertEquals(before, places())
+            assertEquals(buttonBefore, button().getUnclippedBoundsInRoot())
             tab(name).assertIsSelected()
         }
-        val button = rule.onNodeWithContentDescription("Your profile").getUnclippedBoundsInRoot()
-        assertTrue("The button is cut off at ${button.right}", button.right <= 344.dp)
     }
 
     @Test fun buttonsLeadToTheRightPlaces() {
@@ -144,6 +154,17 @@ class HomeScreenshotTest : ScreenshotTest() {
 class SleepScreenshotTest : ScreenshotTest() {
     @Test fun leaderboard() = main("leaderboard", 1)
     @Test @Config(qualifiers = "w360dp-h2000dp-xhdpi") fun sleepDark() = main("sleep-dark", 2)
+    @Test @Config(qualifiers = "w360dp-h2000dp-xhdpi") fun sleepRing() {
+        main("sleep-dark", 2)
+        rule.onNodeWithContentDescription("Show as ring").performClick()
+        rule.mainClock.advanceTimeBy(1500)
+        rule.onNodeWithContentDescription("Show as timeline").assertExists()
+        rule.onRoot().captureRoboImage("build/screenshots/sleep-ring.png")
+    }
+    @Test @Config(qualifiers = "w360dp-h2000dp-xhdpi") fun sleepFirstNight() = main(
+        "sleep-first-night", 2, light,
+        state = state().let { it.copy(mine = it.mine!!.copy(history = it.mine!!.history.takeLast(1))) },
+    )
     @Test @Config(qualifiers = "w360dp-h2000dp-xhdpi") fun sleepLight() = main("sleep-light", 2, light)
     @Test @Config(qualifiers = "w360dp-h2600dp-xhdpi") fun sleepLargeText() = main("sleep-large-text", 2, scale = 1.8f)
     @Test fun sleepEmpty() = main("sleep-empty", 2, state = state().let { it.copy(mine = it.mine!!.copy(sleep = null)) })
