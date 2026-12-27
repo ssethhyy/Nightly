@@ -146,19 +146,20 @@ with that key's SHA-1.
 Google only lets you press **Publish app** once the Branding page is complete. It asks for a home page and a privacy
 policy on the web, which are ready in the `website` folder.
 
-1. Read `website/privacy.html` and `website/terms.html`. They are written for you to publish as your own, so change
-   anything that is not right. Replace `YOUR_CONTACT_EMAIL` in both. The address will be public.
-2. Put the three files online. With GitHub Pages: create a public repository called `YOUR_NAME.github.io`, upload the
-   files to it, and wait for `https://YOUR_NAME.github.io` to open.
-3. Prove that the site is yours: open [Google Search Console](https://search.google.com/search-console), add the
-   address as a **URL prefix**, choose **HTML tag**, paste the tag into `index.html` where the comment says so, upload it
-   again, then press **Verify**. Use the same Google account as in Google Cloud.
+1. Read `website/privacy.html` and `website/terms.html`. They are published as yours, so change anything that is not
+   right.
+2. The pages are online at <https://ssethhyy.github.io/Nightly/>. Every change to the `website` folder that is pushed to
+   `main` is published by itself after about a minute.
+3. Prove that the site is yours: open [Google Search Console](https://search.google.com/search-console), add
+   `https://ssethhyy.github.io/Nightly/` as a **URL prefix**, choose **HTML tag**, and paste the tag into
+   `website/index.html` where the comment says so. Push it, wait a minute, then press **Verify**. Use the same Google
+   account as in Google Cloud.
 4. In **Google Auth Platform > Branding**, fill in and save:
    - App name and user support email
-   - Home page: `https://YOUR_NAME.github.io`
-   - Privacy policy: `https://YOUR_NAME.github.io/privacy.html`
-   - Terms of service: `https://YOUR_NAME.github.io/terms.html`
-   - Authorized domains: `YOUR_NAME.github.io` and `YOUR_PROJECT_ID.supabase.co`
+   - Home page: `https://ssethhyy.github.io/Nightly/`
+   - Privacy policy: `https://ssethhyy.github.io/Nightly/privacy.html`
+   - Terms of service: `https://ssethhyy.github.io/Nightly/terms.html`
+   - Authorized domains: `ssethhyy.github.io` and `YOUR_PROJECT_ID.supabase.co`
    - Developer contact email
    - Leave the logo empty for now. In a published app, a logo has to be verified by Google.
 5. Under **Data Access**, keep only `openid`, `userinfo.email` and `userinfo.profile`. Anything more can need a review.
