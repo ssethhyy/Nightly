@@ -1,0 +1,19 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.jks
+*.keystore
+.idea/
+*.iml
+captures/
+node_modules/
+.env
+supabase/.temp/
+supabase/.branches/
+
+# Builds to share. Attach them to a GitHub release instead.
+*.apk
+*.aab
+hs_err_pid*.log
+.claude/settings.local.json
