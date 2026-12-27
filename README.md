@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="96" alt="">
+
 # Nightly
 
 An Android app for comparing sleep scores with your friends.
