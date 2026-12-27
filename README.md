@@ -89,3 +89,7 @@ node supabase/tests/run.mjs
 
 - [Google Sans Flex](licenses/GoogleSansFlex-OFL.txt), under the SIL Open Font License
 - Some interface patterns come from [android-common](.ai/android-common-main) by sameerasw.com, under the MIT License
+
+## Licence
+
+Nightly is under the [MIT License](LICENSE). The font and the code named under Credits keep their own licences.
